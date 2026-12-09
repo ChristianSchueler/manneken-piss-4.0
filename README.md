@@ -1,12 +1,16 @@
-# Le Petit Julien: Pissed Off - Interactive Mechatronic Cocktail Art Installation
+# Manneken Piss 4.0 - Interactive Mechatronic Cocktail Art Installation
 
-Interactive exhibit of "Petit Julien" ("Manneken Piss"), urinating drinks.
+> "Finally, public cocktail urination as a service."
 
-> This little bastard takes care of some some yellow-screwdriver revenge for 
-> you. Admit it: you’ve already dreamt of that at least once.
-> [Roboexotica 2025](https://roboexotica.at/?exhibition2025)
+Interactive exhibit of "Le Petit Julien" ("Manneken Pis"), urinating drinks.
 
-Roboexotica 2025: [Photos of exhibition](https://www.esel.at/de/album/roboexotica-2025--031s2bxzYJqxJ13hXJkv2q)
+Everything is better with automation included, or so, they say. But, is it? Manneken Pis traces back to a statue erected in 1388, which "urinated beer or wine for special occations" ([source](https://de.wikipedia.org/wiki/Manneken_Pis)). Sometimes called a "drollery", the depiction of a naked, urinating boy was considered relatively common between the 15th and 18th centuries.
+
+## Exhibitions
+* [Roboexotica Delft](https://delftonline.com/2026/10/28/roboexotica-delft-the-social-hub-6-7-november-2026/) as part of [Delft Innovation Festival](https://www.indelft.nl/nl/delft-innovation-festival) 2026
+* [Roboexotica at MQ](https://www.mqw.at/de/programm/tracing-artistic-presence/roboexotica/20260610-1800/) MQ Wien, 2026, celebrating 25 years of Museumsquartier Wien
+* [Resilient Glitches](https://schaumbad.mur.at/event/resilient-glitches-hypernoma/) Graz 2026
+* Roboexotica 2025: [Roboexotica 2025](https://roboexotica.at/?exhibition2025) Event, [Photos of exhibition](https://www.esel.at/de/album/roboexotica-2025--031s2bxzYJqxJ13hXJkv2q)
 
 The statue is made of plaster, sized 2/3 of the original. It features a liquid
 pumping system, a digital scale and a coin acceptor to donate coins. It is controlled by a ESP-32 and C code.
