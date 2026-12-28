@@ -52,11 +52,11 @@ dependencies:
   idf:
     source:
       type: idf
-    version: 5.5.1
+    version: 6.1.1
 direct_dependencies:
 - esp-idf-lib/hx711
 - espressif/led_strip
 - idf
 manifest_hash: 5929827ecaf7c81c305895380b146db3449b8e608462721253ffc18540783bda
 target: esp32s3
-version: 2.0.0
+version: 3.0.0
