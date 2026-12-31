@@ -5,6 +5,8 @@
 
 #include <hx711.h>
 #include <driver/gpio.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "load-cell.h"
 #include "esp_log.h"
 
@@ -36,6 +38,9 @@ hx711_t dev = {
 void load_cell_init() {
 
     printf("load cell: initializing...\n");
+
+    vTaskDelay(1000 / portTICK_PERIOD_MS);      // wait a second first before initializing, just to be sure. we are not in a hassle here
+
     ESP_ERROR_CHECK(hx711_init(&dev, WAIT_READ_TIMEOUT_MS));
     
     load_cell_offset = 0;

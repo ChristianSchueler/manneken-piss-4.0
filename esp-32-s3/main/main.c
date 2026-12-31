@@ -10,7 +10,7 @@
 #include "load-cell.h"
 #include <esp_timer.h>
 
-#define VERSION 1.0
+#define VERSION 1.1
 #define DEBUG_PRINTF 1
 
 enum State {
@@ -44,7 +44,7 @@ int64_t cup_placed_time_ms = -1;              // when we placed the cup; used to
 
 void app_main(void)
 {
-    printf("Pissed Off - Mechatronic Interactive Cocktail Machine, (c) 2025 Christian Schüler, hello@christianschueler.at\n");
+    printf("Pissed Off - Mechatronic Interactive Cocktail Machine, (c) 2025-2027 Christian Schüler, hello@christianschueler.at\n");
     printf("Version: %1.1f\n", VERSION);
 
     printf("application: starting initialization...\n");
@@ -142,6 +142,7 @@ void app_main(void)
             else if (tookCup) {   // someone removed the cup mid-dispensing ot it "fell" down -> stop!
               printf("pissed off: ERROR cup removed -> insert coin\n");
               set_peristaltic_pump_off();
+              coin_acceptor_reset_amount();   // clear already donated money. reason: prevents immediate dispensind when a new cup is being placed, i.e. more foreseeable
               cup_placed_time_ms = -1;
               state = INSERT_COIN;
             }

@@ -86,13 +86,16 @@ void coin_acceptor_loop() {
     }
     else {
         #ifdef DEBUG_PRINTF
-        printf("coin acceptor: amount since start: %ld,%02ld EUR\n", coin_acceptor_amount_since_start_cents / 100, coin_acceptor_amount_since_start_cents % 100);
+        printf("coin acceptor: current amount: %d,%02d EUR\n", coin_acceptor_amount_cents / 100, coin_acceptor_amount_cents % 100);
         #endif
     }
 }
 
 void coin_acceptor_reset_amount() {
     coin_acceptor_amount_cents = 0;
+    #ifdef DEBUG_PRINTF
+    printf("coin acceptor: amount reset to 0");
+    #endif
 }
 
 int coin_acceptor_get_amount_cents() { 
@@ -101,6 +104,9 @@ int coin_acceptor_get_amount_cents() {
 
 void coin_acceptor_reset_amount_since_start() {
     coin_acceptor_amount_since_start_cents = 0;
+    #ifdef DEBUG_PRINTF
+    printf("coin acceptor: amount since start reset to 0");
+    #endif
 }
 
 int coin_acceptor_get_amount_since_start_cents() { 
