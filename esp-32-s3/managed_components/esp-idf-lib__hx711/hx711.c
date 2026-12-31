@@ -91,7 +91,7 @@ static uint32_t read_raw(gpio_num_t dout, gpio_num_t pd_sck, hx711_gain_t gain)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-esp_err_t hx711_init(hx711_t *dev)
+esp_err_t hx711_init(hx711_t *dev, size_t timeout_ms)
 {
     CHECK_ARG(dev);
 
@@ -111,7 +111,7 @@ esp_err_t hx711_init(hx711_t *dev)
 
     CHECK(hx711_power_down(dev, false));
 
-    return hx711_set_gain(dev, dev->gain);
+    return hx711_set_gain(dev, dev->gain, timeout_ms);
 }
 
 esp_err_t hx711_power_down(hx711_t *dev, bool down)
@@ -124,11 +124,11 @@ esp_err_t hx711_power_down(hx711_t *dev, bool down)
     return ESP_OK;
 }
 
-esp_err_t hx711_set_gain(hx711_t *dev, hx711_gain_t gain)
+esp_err_t hx711_set_gain(hx711_t *dev, hx711_gain_t gain, size_t timeout_ms)
 {
     CHECK_ARG(dev && gain <= HX711_GAIN_A_64);
 
-    CHECK(hx711_wait(dev, 500)); // 500 ms timeout
+    CHECK(hx711_wait(dev, timeout_ms));
 
     read_raw(dev->dout, dev->pd_sck, gain);
     dev->gain = gain;
@@ -170,7 +170,7 @@ esp_err_t hx711_read_data(hx711_t *dev, int32_t *data)
     return ESP_OK;
 }
 
-esp_err_t hx711_read_average(hx711_t *dev, size_t times, int32_t *data)
+esp_err_t hx711_read_average(hx711_t *dev, size_t times, int32_t *data, size_t timeout_ms)
 {
     CHECK_ARG(dev && times && data);
 
@@ -178,7 +178,7 @@ esp_err_t hx711_read_average(hx711_t *dev, size_t times, int32_t *data)
     *data = 0;
     for (size_t i = 0; i < times; i++)
     {
-        CHECK(hx711_wait(dev, 200));
+        CHECK(hx711_wait(dev, timeout_ms));
         CHECK(hx711_read_data(dev, &v));
         *data += v;
     }

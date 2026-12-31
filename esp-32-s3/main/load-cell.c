@@ -8,7 +8,7 @@
 #include "load-cell.h"
 #include "esp_log.h"
 
-//#define DEBUG_PRINTF 1
+#define DEBUG_PRINTF 1
 
 #define LOAD_CELL_DT_GPIO_PIN GPIO_NUM_4              // green wire: pin for incoming data signal from hx711
 #define LOAD_CELL_SCK_GPIO_PIN GPIO_NUM_5             // yellow wire: pin for outgoing clock signal to hx711
@@ -36,7 +36,7 @@ hx711_t dev = {
 void load_cell_init() {
 
     printf("load cell: initializing...\n");
-    ESP_ERROR_CHECK(hx711_init(&dev));
+    ESP_ERROR_CHECK(hx711_init(&dev, WAIT_READ_TIMEOUT_MS));
     
     load_cell_offset = 0;
     load_cell_scale = SCALE_FACTOR;
@@ -78,7 +78,7 @@ int32_t load_cell_read_value_raw() {
     }
 
     int32_t data;
-    r = hx711_read_average(&dev, READ_AVERAGE_SAMPLES, &data);
+    r = hx711_read_average(&dev, READ_AVERAGE_SAMPLES, &data, WAIT_READ_TIMEOUT_MS);
     if (r != ESP_OK)
     {
         ESP_LOGE("hx711", "Could not read data: %d (%s)\n", r, esp_err_to_name(r));

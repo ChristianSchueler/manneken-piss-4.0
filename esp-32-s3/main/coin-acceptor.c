@@ -11,6 +11,8 @@
 #include "driver/uart.h"
 #include "coin-acceptor.h"
 
+#define DEBUG_PRINTF 1
+
 #define COIN_ACCEPTOR_UART_NUM UART_NUM_1
 #define COIN_ACCEPTOR_RX_PIN GPIO_NUM_18               // white wire
 #define COIN_ACCEPTOR_INHIBIT_GPIO_PIN GPIO_NUM_17     // blue wire
@@ -81,6 +83,11 @@ void coin_acceptor_loop() {
         printf("\n");
         printf("coin acceptor: current amount: %d,%02d EUR\n", coin_acceptor_amount_cents / 100, coin_acceptor_amount_cents % 100);
         printf("coin acceptor: amount since start: %ld,%02ld EUR\n", coin_acceptor_amount_since_start_cents / 100, coin_acceptor_amount_since_start_cents % 100);
+    }
+    else {
+        #ifdef DEBUG_PRINTF
+        printf("coin acceptor: amount since start: %ld,%02ld EUR\n", coin_acceptor_amount_since_start_cents / 100, coin_acceptor_amount_since_start_cents % 100);
+        #endif
     }
 }
 

@@ -75,7 +75,7 @@ typedef struct
  * @param dev Device descriptor
  * @return `ESP_OK` on success, `ESP_ERR_TIMEOUT` if device not found
  */
-esp_err_t hx711_init(hx711_t *dev);
+esp_err_t hx711_init(hx711_t *dev, size_t timeout_ms);
 
 /**
  * @brief Set device power up/down
@@ -93,7 +93,7 @@ esp_err_t hx711_power_down(hx711_t *dev, bool down);
  * @param gain Gain + channel value
  * @return `ESP_OK` on success, `ESP_ERR_TIMEOUT` if device not found
  */
-esp_err_t hx711_set_gain(hx711_t *dev, hx711_gain_t gain);
+esp_err_t hx711_set_gain(hx711_t *dev, hx711_gain_t gain, size_t timeout_ms);
 
 /**
  * @brief Check if device ready to send data
@@ -133,7 +133,7 @@ esp_err_t hx711_read_data(hx711_t *dev, int32_t *data);
  * @param[out] data Average ADC data
  * @return `ESP_OK` on success
  */
-esp_err_t hx711_read_average(hx711_t *dev, size_t times, int32_t *data);
+esp_err_t hx711_read_average(hx711_t *dev, size_t times, int32_t *data, size_t timeout_ms);
 
 #ifdef __cplusplus
 }
