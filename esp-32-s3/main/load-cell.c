@@ -45,9 +45,12 @@ void load_cell_init() {
     
     load_cell_offset = 0;
     load_cell_scale = SCALE_FACTOR;
-    load_cell_last_load_grams = LOAD_CELL_INVALID_VALUE;
+    load_cell_last_load_grams = 0;              // we expect an empty scale during initialization, i.e. no cup present
 
     // reset offset to current value (make sure load cell has no extra weight!)
+    // we do this twice, because in the first run it sometimes gets some values wrong
+    load_cell_tare();
+    vTaskDelay(1000 / portTICK_PERIOD_MS);
     load_cell_tare();
 
     printf("load cell: initialized.\n");
@@ -61,15 +64,34 @@ void load_cell_loop() {
     #endif
 }
 
+// tare. might perform multiple runs until successful.
 void load_cell_tare() {
     printf("load cell: tare\n");
     
-    load_cell_offset = load_cell_read_value_raw();
-    // re-calculate scale due to different offset (and assume the 500 g weight measurement stays the same, which it doesn't, but hey)
-    load_cell_scale = 500. / (531848 - load_cell_offset);
+    int count = 0;
 
-    printf("load cell: load_cell_offset=%ld\n", load_cell_offset);
-    printf("load cell: load_cell_scale=%f\n", load_cell_scale);
+    while (count < 10)      // make sure we terminate
+    {
+        load_cell_offset = load_cell_read_value_raw();
+        if (load_cell_offset == LOAD_CELL_INVALID_VALUE)
+        {
+            printf("load cell: can read value. tare failed. trying again.");
+            vTaskDelay(100 / portTICK_PERIOD_MS);      // wait a bit until next try
+            count++;
+        }
+        else
+        {
+            // re-calculate scale due to different offset (and assume the 500 g weight measurement stays the same, which it doesn't, but hey)
+            load_cell_scale = 500. / (531848 - load_cell_offset);
+
+            printf("load cell: load_cell_offset=%ld\n", load_cell_offset);
+            printf("load cell: load_cell_scale=%f\n", load_cell_scale);
+
+            return;     // finished successfully
+        }
+    }
+
+    printf("load cell: error during tare, could not tare! this is only informational, we fail quietly and continue without telling.");
 }
 
 int32_t load_cell_read_value_raw() {
@@ -101,6 +123,12 @@ int32_t load_cell_read_value_raw() {
 float load_cell_read_value_grams() {
     
     int32_t data = load_cell_read_value_raw();
+
+    if (data == LOAD_CELL_INVALID_VALUE)
+    {
+        printf("load cell: error coult not read data. keeping last value.");
+        return load_cell_last_load_grams;
+    }
 
     // account for offset and scale factor
     // basically: m / (x1 - x0) * (x - x0)

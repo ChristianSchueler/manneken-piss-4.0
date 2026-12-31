@@ -181,6 +181,7 @@ esp_err_t hx711_read_average(hx711_t *dev, size_t times, int32_t *data, size_t t
         CHECK(hx711_wait(dev, timeout_ms));
         CHECK(hx711_read_data(dev, &v));
         *data += v;
+        printf("DEBUG - load cell: hx711 read data #%d: %ld\n", i, v);
     }
     *data /= (int32_t) times;
 
