@@ -69,6 +69,8 @@ void app_main(void)
     printf("starting main loop, tick duration: %d ms.\n", MAIN_LOOP_DELAY_MS);
     printf("pissed off: insert coin\n");
 
+    int last_total_cents = 0;    // used to detect new coins
+
     while (1) {
         peristaltic_pump_loop();
         coin_acceptor_loop();
@@ -77,6 +79,11 @@ void app_main(void)
         // keep track of donation and weight
         float weight = load_cell_get_last_load_grams();
         int coins = coin_acceptor_get_amount_cents();
+
+        // new coins inserted? (uses the total since start, because it never gets reset)
+        int total_cents = coin_acceptor_get_amount_since_start_cents();
+        if (total_cents != last_total_cents) printf("pissed off: donated %d,%02d of %d,%02d EUR\n", coins / 100, coins % 100, targetDonation_cents / 100, targetDonation_cents % 100);
+        last_total_cents = total_cents;
 
         #ifdef DEBUG_PRINTF
         printf("DEBUG - state: %d\n", state);
