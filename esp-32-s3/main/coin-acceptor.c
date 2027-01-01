@@ -11,7 +11,7 @@
 #include "driver/uart.h"
 #include "coin-acceptor.h"
 
-#define DEBUG_PRINTF 1
+//#define DEBUG_PRINTF 1
 
 #define COIN_ACCEPTOR_UART_NUM UART_NUM_1
 #define COIN_ACCEPTOR_RX_PIN GPIO_NUM_18               // white wire

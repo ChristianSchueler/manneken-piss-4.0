@@ -11,7 +11,7 @@
 #include <esp_timer.h>
 
 #define VERSION 1.1
-#define DEBUG_PRINTF 1
+//#define DEBUG_PRINTF 1
 
 enum State {
   INSERT_COIN,          // donate coins
