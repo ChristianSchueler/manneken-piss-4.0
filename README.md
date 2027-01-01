@@ -93,23 +93,33 @@ look for ttyACM0 (on my machine) and set in esp-idf config
   
 ## 3D CAD
 
-Files in STL format sit in /3d_cad and have been created in OnShape. The mold is split in half and then again split in 4 parts for printing.
+Files in STL format sit in /3d_cad and have been created in OnShape. The mold is split in half and then again split in 4 
+parts for printing. Cup holder can be printed as single piece. Coin box and its holder also print as single pieces. I used
+standard PLA for printing. Slicing has been done in CURA.
 
 ## Updates
 
-### 2026-02
-- fixed "relay not working". reason: relay power 3.3 V too low. solution: raised overall voltage from 3.3 V to 5.0 V via the DC-DC converter. switched esp-32 power connector from 3.3 V pin to 5V pin.
-
 ### 2027-01
-- **Settings portal:** change drink size and donation by phone via WLAN captive portal; settings survive restarts
-- **Persistent statistics:** drinks and donations are stored per start in NVS; the latest starts and the overall total are printed at startup
-- Show donation progress after each coin, e.g. `donated 1,50 of 2,00 EUR`
-- Single configurable drink size and donation instead of small/large drinks
-- Add latest 3D CAD models: coin box, coin box holder, connector, cup holder
+- designed, 3D-printed and mounted new coin box
+- add sticker on coin acceptor
+- settings portal: change drink size and donation by phone via WLAN captive portal; settings survive restarts
+- persistent statistics: drinks and donations are stored per start in NVS; the latest starts and the overall total are printed at startup
+- show donation progress after each coin
+- single configurable drink size and donation instead of small/large drinks
+- designed and added latest 3D CAD models: coin box, coin box holder, connector, cup holder
 
 ### 2026-12
-- More reliable load cell: delayed start, double tare, 500 ms timeouts, keeps the last value on read errors
-- Reset donated coins when the cup is removed while dispensing
-- Upgrade to latest ESP-IDF
+- add internal splash cover to make Julien peeing less onto the ESP32
+- designed and 3D-printed new cup holder with more robust mounting screws
+- better cable management to reduce wrong readings on the HX711 due to electromagnetic stray values
+- re-teached coin acceptor
+- mounted loose HX711 chip again, i.e. hot-glued it
+- fixed loose cable at ESP32
+- more reliable load cell: delayed start, double tare, 500 ms timeouts, keeps the last value on read errors
+- reset donated coins when the cup is removed while dispensing
+- upgrade to latest ESP-IDF
+
+### 2026-02
+- fixed "relay not working". reason: relay power 3.3 V too low. solution: raised overall voltage from 3.3 V to 5.0 V via the DC-DC converter. switched esp-32 power connector from 3.3 V pin to 5V pin.
 
 (c) 2025-2027, Christian Schüler, hello@christianschueler.at
