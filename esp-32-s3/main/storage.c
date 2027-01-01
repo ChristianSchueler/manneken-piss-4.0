@@ -1,161 +1,89 @@
-// /*
-//  * SPDX-FileCopyrightText: 2025 Espressif Systems (Shanghai) CO LTD
-//  *
-//  * SPDX-License-Identifier: Unlicense OR CC0-1.0
-//  */
-// /* Non-Volatile Storage (NVS) Read and Write a Value - Example
+// (c) 2025-2027, Christian Schüler, hello@christianschueler.at
 
-//    For other examples please check:
-//    https://github.com/espressif/esp-idf/tree/master/examples
+// persistent statistics in non-volatile storage (NVS)
+// - one uint32 per application start, key = number of start ("1", "2", ...)
+// - upper 12 bits: number of drinks (max. 4095), lower 20 bits: donations in cents (max. 10485,75 EUR)
+// - starts without any donation or drink do not create an entry
+// - on any error the application continues without statistics; nothing gets erased automatically
 
-//    This example code is in the Public Domain (or CC0 licensed, at your option.)
+#include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <inttypes.h>
+#include "nvs_flash.h"
+#include "nvs.h"
+#include "storage.h"
 
-//    Unless required by applicable law or agreed to in writing, this
-//    software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
-//    CONDITIONS OF ANY KIND, either express or implied.
-// */
-// #include <stdio.h>
-// #include <inttypes.h>
-// #include "freertos/FreeRTOS.h"
-// #include "freertos/task.h"
-// #include "esp_system.h"
-// #include "esp_log.h"
-// #include "nvs_flash.h"
-// #include "nvs.h"
+#define STORAGE_PRINT_LAST_N 10         // how many of the latest starts to print on startup; -1 = all, 0 = none
+#define STORAGE_NAMESPACE "stats"
+#define CENTS_BITS 20
+#define CENTS_MASK ((1UL << CENTS_BITS) - 1)
 
-// static const char *TAG = "nvs_example";
+static bool storage_initialized = false;    // true when ready to be used
+static nvs_handle_t storage_handle;
+static uint32_t storage_start_number = 1;   // number of the current start
+static uint32_t storage_last_value = 0;     // last saved value, used to only write changes
 
-// typedef struct {
-//     nvs_type_t type;
-//     const char *str;
-// } type_str_pair_t;
+static esp_err_t storage_read(uint32_t start_number, uint32_t *value) {
+    char key[NVS_KEY_NAME_MAX_SIZE];
+    snprintf(key, sizeof(key), "%" PRIu32, start_number);
+    return nvs_get_u32(storage_handle, key, value);
+}
 
-// static const type_str_pair_t type_str_pair[] = {
-//     { NVS_TYPE_I8, "i8" },
-//     { NVS_TYPE_U8, "u8" },
-//     { NVS_TYPE_U16, "u16" },
-//     { NVS_TYPE_I16, "i16" },
-//     { NVS_TYPE_U32, "u32" },
-//     { NVS_TYPE_I32, "i32" },
-//     { NVS_TYPE_U64, "u64" },
-//     { NVS_TYPE_I64, "i64" },
-//     { NVS_TYPE_STR, "str" },
-//     { NVS_TYPE_BLOB, "blob" },
-//     { NVS_TYPE_ANY, "any" },
-// };
+static void storage_print() {
+    uint32_t count = storage_start_number - 1;      // number of stored starts
+    uint32_t total_drinks = 0;
+    uint32_t total_cents = 0;
 
-// static const size_t TYPE_STR_PAIR_SIZE = sizeof(type_str_pair) / sizeof(type_str_pair[0]);
+    for (uint32_t i = 1; i <= count; i++) {
+        uint32_t value;
+        if (storage_read(i, &value) != ESP_OK) continue;
 
-// static const char *type_to_str(nvs_type_t type)
-// {
-//     for (int i = 0; i < TYPE_STR_PAIR_SIZE; i++) {
-//         const type_str_pair_t *p = &type_str_pair[i];
-//         if (p->type == type) {
-//             return  p->str;
-//         }
-//     }
+        uint32_t drinks = value >> CENTS_BITS;
+        uint32_t cents = value & CENTS_MASK;
+        total_drinks += drinks;
+        total_cents += cents;
 
-//     return "Unknown";
-// }
+        if (STORAGE_PRINT_LAST_N < 0 || count - i < (uint32_t)STORAGE_PRINT_LAST_N) {
+            printf("storage: start #%" PRIu32 ": %" PRIu32 " drinks, %" PRIu32 ",%02" PRIu32 " EUR\n", i, drinks, cents / 100, cents % 100);
+        }
+    }
 
-// void app_main(void)
-// {
-//     // Initialize NVS
-//     esp_err_t err = nvs_flash_init();
-//     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-//         // NVS partition was truncated and needs to be erased
-//         // Retry nvs_flash_init
-//         ESP_ERROR_CHECK(nvs_flash_erase());
-//         err = nvs_flash_init();
-//     }
-//     ESP_ERROR_CHECK(err);
+    printf("storage: total (%" PRIu32 " starts): %" PRIu32 " drinks, %" PRIu32 ",%02" PRIu32 " EUR\n", count, total_drinks, total_cents / 100, total_cents % 100);
+}
 
-//     // Open NVS handle
-//     ESP_LOGI(TAG, "\nOpening Non-Volatile Storage (NVS) handle...");
-//     nvs_handle_t my_handle;
-//     err = nvs_open("storage", NVS_READWRITE, &my_handle);
-//     if (err != ESP_OK) {
-//         ESP_LOGE(TAG, "Error (%s) opening NVS handle!", esp_err_to_name(err));
-//         return;
-//     }
+void storage_init() {
+    printf("storage: initializing...\n");
 
-//     // Store and read an integer value
-//     int32_t counter = 42;
-//     ESP_LOGI(TAG, "\nWriting counter to NVS...");
-//     err = nvs_set_i32(my_handle, "counter", counter);
-//     if (err != ESP_OK) {
-//         ESP_LOGE(TAG, "Failed to write counter!");
-//     }
+    esp_err_t err = nvs_flash_init();
+    if (err == ESP_OK) err = nvs_open(STORAGE_NAMESPACE, NVS_READWRITE, &storage_handle);
 
-//     // Read back the value
-//     int32_t read_counter = 0;
-//     ESP_LOGI(TAG, "\nReading counter from NVS...");
-//     err = nvs_get_i32(my_handle, "counter", &read_counter);
-//     switch (err) {
-//         case ESP_OK:
-//             ESP_LOGI(TAG, "Read counter = %" PRIu32, read_counter);
-//             break;
-//         case ESP_ERR_NVS_NOT_FOUND:
-//             ESP_LOGW(TAG, "The value is not initialized yet!");
-//             break;
-//         default:
-//             ESP_LOGE(TAG, "Error (%s) reading!", esp_err_to_name(err));
-//     }
+    // the first key not found is the number of the current start
+    if (err == ESP_OK) {
+        uint32_t value;
+        while ((err = storage_read(storage_start_number, &value)) == ESP_OK) storage_start_number++;
+        if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
+    }
 
-//     // Store and read a string
-//     ESP_LOGI(TAG, "\nWriting string to NVS...");
-//     err = nvs_set_str(my_handle, "message", "Hello from NVS!");
-//     if (err != ESP_OK) {
-//         ESP_LOGE(TAG, "Failed to write string!");
-//     }
+    if (err != ESP_OK) {
+        printf("storage: ERROR initializing, continuing without statistics: %s\n", esp_err_to_name(err));
+        return;
+    }
 
-//     // Read back the string
-//     size_t required_size = 0;
-//     ESP_LOGI(TAG, "\nReading string from NVS...");
-//     err = nvs_get_str(my_handle, "message", NULL, &required_size);
-//     if (err == ESP_OK) {
-//         char* message = malloc(required_size);
-//         err = nvs_get_str(my_handle, "message", message, &required_size);
-//         if (err == ESP_OK) {
-//             ESP_LOGI(TAG, "Read string: %s", message);
-//         }
-//         free(message);
-//     }
+    storage_print();
+    storage_initialized = true;
+    printf("storage: initialized.\n");
+}
 
-//     // Find keys in NVS
-//     ESP_LOGI(TAG, "\nFinding keys in NVS...");
-//     nvs_iterator_t it = NULL;
-//     esp_err_t res = nvs_entry_find("nvs", "storage", NVS_TYPE_ANY, &it);
-//     while(res == ESP_OK) {
-//         nvs_entry_info_t info;
-//         nvs_entry_info(it, &info);
-//         const char *type_str =  type_to_str(info.type);
-//         ESP_LOGI(TAG, "Key: '%s', Type: %s", info.key, type_str);
-//         res = nvs_entry_next(&it);
-//     }
-//     nvs_release_iterator(it);
+// save totals of the current start; only writes when something has changed
+void storage_save(int drinks, int cents) {
+    uint32_t value = ((uint32_t)drinks << CENTS_BITS) | ((uint32_t)cents & CENTS_MASK);
+    if (!storage_initialized || value == storage_last_value) return;
+    storage_last_value = value;     // also when saving fails: retry with next change, not in every loop
 
-//     // Delete a key from NVS
-//     ESP_LOGI(TAG, "\nDeleting key from NVS...");
-//     err = nvs_erase_key(my_handle, "counter");
-//     if (err != ESP_OK) {
-//         ESP_LOGE(TAG, "Failed to erase key!");
-//     }
-
-//     // Commit changes
-//     // After setting any values, nvs_commit() must be called to ensure changes are written
-//     // to flash storage. Implementations may write to storage at other times,
-//     // but this is not guaranteed.
-//     ESP_LOGI(TAG, "\nCommitting updates in NVS...");
-//     err = nvs_commit(my_handle);
-//     if (err != ESP_OK) {
-//         ESP_LOGE(TAG, "Failed to commit NVS changes!");
-//     }
-
-//     // Close
-//     nvs_close(my_handle);
-//     ESP_LOGI(TAG, "NVS handle closed.");
-
-//     ESP_LOGI(TAG, "Returned to app_main");
-
-// }
+    char key[NVS_KEY_NAME_MAX_SIZE];
+    snprintf(key, sizeof(key), "%" PRIu32, storage_start_number);
+    esp_err_t err = nvs_set_u32(storage_handle, key, value);
+    if (err == ESP_OK) err = nvs_commit(storage_handle);
+    if (err != ESP_OK) printf("storage: ERROR saving: %s\n", esp_err_to_name(err));
+}

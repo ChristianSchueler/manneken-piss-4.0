@@ -1,4 +1,4 @@
-// (c) 2025, Christian Schüler, hello@christianschueler.at
+// (c) 2025-2027, Christian Schüler, hello@christianschueler.at
 
 #include <stdio.h>
 #include "freertos/FreeRTOS.h"
@@ -8,6 +8,7 @@
 #include "peristaltic-pump.h"
 #include "coin-acceptor.h"
 #include "load-cell.h"
+#include "storage.h"
 #include <esp_timer.h>
 
 #define VERSION 1.1
@@ -34,6 +35,8 @@ float initial_weight_grams;                   // remember weight when starting t
 int targetDrinkSize_ml;                       // how large in ml (g) a cocktail will be
 int targetDonation_cents;                     // how much coins have to be inserted to get a drink (in cents, i.e. 200 = 2 EUR)
 
+int drinks_since_start = 0;                   // how many drinks have been fully dispensed since start
+
 // computation of data types for times: microsecs: 86.400.000.000 per 24 hours
 // long int: max.: 2.147.483.647 -> overflow after about 1h 40s! 
 // -> we need 64 bit, i.e. int64_t
@@ -48,6 +51,7 @@ void app_main(void)
 
     printf("application: starting initialization...\n");
     peristaltic_pump_init();    // first, such that even if everythink else fails, the pump gets stopped
+    storage_init();
     coin_acceptor_init();
     load_cell_init();
 
@@ -134,7 +138,10 @@ void app_main(void)
             // if we either have reached drink size or timeout -> stop
             if (drink_dispensed_ml >= targetDrinkSize_ml || duration_ms > DISPENSING_TIMEOUT_MS) {    // cup is filled or timeout (e.g. ran out of booze)
               if (duration_ms > DISPENSING_TIMEOUT_MS) printf("pissed off: ERROR ran out of supply\n");
-              else printf("pissed off: cup filled -> take cup\n");
+              else {
+                printf("pissed off: cup filled -> take cup\n");
+                drinks_since_start++;
+              }
               set_peristaltic_pump_off();
               state = TAKE_CUP;
             }
@@ -158,6 +165,8 @@ void app_main(void)
             }
             break;
         }
+
+        storage_save(drinks_since_start, coin_acceptor_get_amount_since_start_cents());    // only writes on change
 
         vTaskDelay(MAIN_LOOP_DELAY_MS / portTICK_PERIOD_MS);
     }
