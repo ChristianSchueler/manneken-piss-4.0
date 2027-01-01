@@ -3,6 +3,7 @@
 // persistent statistics in non-volatile storage (NVS)
 // - one uint32 per application start, key = number of start ("1", "2", ...)
 // - upper 12 bits: number of drinks (max. 4095), lower 20 bits: donations in cents (max. 10485,75 EUR)
+// - when one of these limits is exceeded, counting continues in a new entry, as if there had been a new start
 // - starts without any donation or drink do not create an entry
 // - on any error the application continues without statistics; nothing gets erased automatically
 
@@ -18,11 +19,15 @@
 #define STORAGE_NAMESPACE "stats"
 #define CENTS_BITS 20
 #define CENTS_MASK ((1UL << CENTS_BITS) - 1)
+#define DRINKS_MAX 4095                 // 12 bits
+#define CENTS_MAX ((int)CENTS_MASK)     // 20 bits
 
 static bool storage_initialized = false;    // true when ready to be used
 static nvs_handle_t storage_handle;
 static uint32_t storage_start_number = 1;   // number of the current start
 static uint32_t storage_last_value = 0;     // last saved value, used to only write changes
+static int storage_base_drinks = 0;         // drinks already stored in previous, full entries of this start
+static int storage_base_cents = 0;          // same for donations
 
 static esp_err_t storage_read(uint32_t start_number, uint32_t *value) {
     char key[NVS_KEY_NAME_MAX_SIZE];
@@ -77,7 +82,16 @@ void storage_init() {
 
 // save totals of the current start; only writes when something has changed
 void storage_save(int drinks, int cents) {
-    uint32_t value = ((uint32_t)drinks << CENTS_BITS) | ((uint32_t)cents & CENTS_MASK);
+    // entry full -> continue with a new one, containing only what has been added since the last save
+    if (storage_initialized && (drinks - storage_base_drinks > DRINKS_MAX || cents - storage_base_cents > CENTS_MAX)) {
+        storage_base_drinks += storage_last_value >> CENTS_BITS;
+        storage_base_cents += storage_last_value & CENTS_MASK;
+        storage_last_value = 0;
+        storage_start_number++;
+        printf("storage: entry full, continuing with start #%" PRIu32 "\n", storage_start_number);
+    }
+
+    uint32_t value = ((uint32_t)(drinks - storage_base_drinks) << CENTS_BITS) | (uint32_t)(cents - storage_base_cents);
     if (!storage_initialized || value == storage_last_value) return;
     storage_last_value = value;     // also when saving fails: retry with next change, not in every loop
 
