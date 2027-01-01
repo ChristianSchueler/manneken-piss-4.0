@@ -9,6 +9,7 @@
 #include "coin-acceptor.h"
 #include "load-cell.h"
 #include "storage.h"
+#include "settings-portal.h"
 #include <esp_timer.h>
 
 #define VERSION 1.1
@@ -46,19 +47,22 @@ int64_t cup_placed_time_ms = -1;              // when we placed the cup; used to
 
 void app_main(void)
 {
+    vTaskDelay(1000 / portTICK_PERIOD_MS);    // wait a second until debug monitor is ready
+
     printf("Pissed Off - Mechatronic Interactive Cocktail Machine, (c) 2025-2027 Christian Schüler, hello@christianschueler.at\n");
     printf("Version: %1.1f\n", VERSION);
 
     printf("application: starting initialization...\n");
     peristaltic_pump_init();    // first, such that even if everythink else fails, the pump gets stopped
-    storage_init();
     coin_acceptor_init();
     load_cell_init();
+    storage_init();
 
     targetDrinkSize_ml = DEFAULT_COCKTAIL_SIZE_ML;
     printf("pissed off: drink size selected: %d ml\n", targetDrinkSize_ml);
     targetDonation_cents = DEFAULT_COCKTAIL_DONATION_CENTS;
     printf("pissed off: donation size selected: %d,%02d EUR\n", targetDonation_cents / 100, targetDonation_cents % 100);
+    settings_portal_init(&targetDrinkSize_ml, &targetDonation_cents);    // overwrites the defaults above with saved settings
 
     printf("application: initialized.\n");
 
