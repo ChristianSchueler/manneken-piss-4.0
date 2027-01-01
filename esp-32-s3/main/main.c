@@ -20,20 +20,19 @@ enum State {
 };
 
 #define MAIN_LOOP_DELAY_MS 100                // how much we intentionally slow down the main loop -> 100 ms by default
-#define COCKTAIL_MIN_DONATION_SMALL_CENTS 200 // donate at least eur 2 for small cup
-#define COCKTAIL_MIN_DONATION_LARGE_CENTS 300 // donate at least eur 3 for larger cup
-#define COCKTAIL_SIZE_SMALL_ML 100            // small drink is 10 ml
-#define COCKTAIL_SIZE_LARGE_ML 180            // large drink is 18 ml, as in original recipe
+#define DEFAULT_COCKTAIL_SIZE_ML 100          // default drink size is 10 ml
+#define DEFAULT_COCKTAIL_DONATION_CENTS 200   // donate eur 2 for drink
 #define CUP_WEIGHT_MIN_GRAMS 3                // minimum empty cup weight, used to identify placement of a cup
 #define CUP_WEIGHT_MAX_GRAMS 1000             // maximum empty cup weight -> 1000 g: be sure to accept EVERY cup
-#define DISPENSING_TIMEOUT_MS 1500*60         // after dispensing time out we stop; most probably empty supply
+#define DISPENSING_TIMEOUT_MS 1000*90         // after 90s of dispensing time out we stop; most probably empty supply
 #define MIN_FILL_DURATION_MS 1000             // how long we fill the cup at least, even if someone removed the cup (necessary to ignore load scale measures bouncing)
 #define MIN_DISPENSING_DELAY_MS 1000*2        // start 2 s after (!) placing the cup to make sure shaky hands do get splashed (trust me with this one)
 
 enum State state = INSERT_COIN;               // simple state based application with 3 states
 
 float initial_weight_grams;                   // remember weight when starting to fill the cup. most probably very small
-int targetDrinkSize_ml;                       // either small or large amount, will be set in INSERT_COIN state
+int targetDrinkSize_ml;                       // how large in ml (g) a cocktail will be
+int targetDonation_cents;                     // how much coins have to be inserted to get a drink (in cents, i.e. 200 = 2 EUR)
 
 // computation of data types for times: microsecs: 86.400.000.000 per 24 hours
 // long int: max.: 2.147.483.647 -> overflow after about 1h 40s! 
@@ -51,6 +50,11 @@ void app_main(void)
     peristaltic_pump_init();    // first, such that even if everythink else fails, the pump gets stopped
     coin_acceptor_init();
     load_cell_init();
+
+    targetDrinkSize_ml = DEFAULT_COCKTAIL_SIZE_ML;
+    printf("pissed off: drink size selected: %d ml\n", targetDrinkSize_ml);
+    targetDonation_cents = DEFAULT_COCKTAIL_DONATION_CENTS;
+    printf("pissed off: donation size selected: %d,%02d EUR\n", targetDonation_cents / 100, targetDonation_cents % 100);
 
     printf("application: initialized.\n");
 
@@ -101,16 +105,11 @@ void app_main(void)
             else duration_cup_present_ms = -1;
 
             // coins donated, cup present for long enough? -> go!
-            if (coins >= COCKTAIL_MIN_DONATION_SMALL_CENTS && 
+            if (coins >= targetDonation_cents &&
                 cup_placed &&
                 duration_cup_present_ms >= MIN_DISPENSING_DELAY_MS) {   // if enough donation and cup is present and at least some time has passed since placing the cup
                   printf("pissed off: coins donated: %d\n", coins);
-                  
-                  // decide drink size depending on donation
-                  if (coins >= COCKTAIL_MIN_DONATION_LARGE_CENTS) targetDrinkSize_ml = COCKTAIL_SIZE_LARGE_ML;
-                  else targetDrinkSize_ml = COCKTAIL_SIZE_SMALL_ML;
 
-                  printf("pissed off: drink size selected: %d ml\n", targetDrinkSize_ml);
                   printf("pissed off: coins donated and cup placed -> dispensing\n");
 
                   initial_weight_grams = weight;
