@@ -8,8 +8,10 @@ Everything is better with automation included, or so, they say. But, is it? Mann
 
 Created by Christian Schüler, [christianschueler.at/works](https://christianschueler.at/works/)
 
+![pissed off project on display during exhibition: statue on wooden box.](manneken-piss-4.0_square_1080p.jpg)
+
 ## Recent Exhibitions
-* [Roboexotica 2026](https://roboexotica.at/?exhibition2026) [Photos of exhibition](https://www.esel.at/de/album/roboexotica-2026--035F4OV1aIepB5reDM9QMW) by Joanna "Ozelot" Pianka ([eSeL](https://www.esel.at/))
+* [Roboexotica 2026](https://roboexotica.at/?exhibition2026): [Photos of exhibition](https://www.esel.at/de/album/roboexotica-2026--035F4OV1aIepB5reDM9QMW) by Joanna "Ozelot" Pianka ([eSeL](https://www.esel.at/))
 * [Roboexotica Delft](https://delftonline.com/2026/10/28/roboexotica-delft-the-social-hub-6-7-november-2026/) as part of [Delft Innovation Festival](https://www.indelft.nl/nl/delft-innovation-festival) 2026
 * [Celebrating 25 years of Museumsquartier Wien](https://www.mqw.at/de/programm/tracing-artistic-presence/roboexotica/20260610-1800/) with [Monochrom Art Group](http://monochrom.at/)
 * [Resilient Glitches](https://schaumbad.mur.at/event/resilient-glitches-hypernoma/) Graz 2026
@@ -27,11 +29,11 @@ DG600F coin acceptor, 12 V peristaltic pump with controller board, 1-channel rel
 PLA 3D-printed weighing pan, 10 L water canister.
 ```
 
-See /esp-32-s3 subfolder for microcontroller source code.
-
 ![pissed off project on display during exhibition: statue on wooden box.](pissed-off-render_photo.jpg)
 
-# Pissed Off ESP32-S3 Code
+## Pissed Off ESP32-S3 Code
+
+See /esp-32-s3 subfolder for microcontroller source code.
 
 This ESP-32 code controls the following hardware:
 
@@ -39,7 +41,7 @@ This ESP-32 code controls the following hardware:
 - peristaltic pump
 - coin acceptor
 
-## Installation Linux and Windows/WSL
+### Installation Linux and Windows/WSL
 
 - install ESP-IDF on either Windows or Linux: https://docs.espressif.com/projects/esp-idf/en/stable/esp32/get-started/linux-macos-setup-legacy.html
 - for debugging: ```sudo cp "$OPENOCD_SCRIPTS/../contrib/60-openocd.rules" /etc/udev/rules.d/```
@@ -53,7 +55,7 @@ idf.py monitor
 ```
 -> quit monitor user Ctrl-] or Strg-Alt Gr-9 (german keyboard)
 
-## Loop - wait for donation and cup, then dispense a cocktail; repeat
+### Loop - wait for donation and cup, then dispense a cocktail; repeat
 
 - count coins, measure load
 - INSERT_COIN: when coins reach price for a defined duration AND load = empty cup:
@@ -70,12 +72,12 @@ idf.py monitor
     - tare
     - state -> INSERT_COIN
 
-## Settings Portal
+### Settings Portal
 
 - connect to "Manneken Piss 4.0" WIFI using passwort generated automatically by ESP32 and only shown in debug monitor
 - see currently selected drink size and required coins and modify values
 
-## Connect to ESP32 on Windows/WSL
+### Connect to ESP32 on Windows/WSL
 
 powershell:
 ```
@@ -89,11 +91,11 @@ ls /dev
 ```
 look for ttyACM0 (on my machine) and set in esp-idf config
   
-# 3D CAD
+## 3D CAD
 
 Files in STL format sit in /3d_cad and have been created in OnShape. The mold is split in half and then again split in 4 parts for printing.
 
-# Updates
+## Updates
 
 ### 2026-02
 - fixed "relay not working". reason: relay power 3.3 V too low. solution: raised overall voltage from 3.3 V to 5.0 V via the DC-DC converter. switched esp-32 power connector from 3.3 V pin to 5V pin.
