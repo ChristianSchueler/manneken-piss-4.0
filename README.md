@@ -75,7 +75,7 @@ idf.py monitor
 ### Settings Portal
 
 - connect to "Manneken Piss 4.0" WIFI using passwort generated automatically by ESP32 and only shown in debug monitor
-- see currently selected drink size and required coins and modify values
+- see currently selected drink size and required coins and modify values, view live log
 
 ### Connect to ESP32 on Windows/WSL
 
