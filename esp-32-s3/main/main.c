@@ -25,9 +25,9 @@ enum State {
 #define MAIN_LOOP_DELAY_MS 100                // how much we intentionally slow down the main loop -> 100 ms by default
 #define DEFAULT_COCKTAIL_SIZE_ML 100          // default drink size is 10 ml
 #define DEFAULT_COCKTAIL_DONATION_CENTS 200   // donate eur 2 for drink
-#define CUP_WEIGHT_MIN_GRAMS 3                // minimum empty cup weight, used to identify placement of a cup
+#define DEFAULT_CUP_WEIGHT_MIN_GRAMS 3        // default minimum empty cup weight, used to identify placement of a cup
 #define CUP_WEIGHT_MAX_GRAMS 1000             // maximum empty cup weight -> 1000 g: be sure to accept EVERY cup
-#define DISPENSING_TIMEOUT_MS 1000*90         // after 90s of dispensing time out we stop; most probably empty supply
+#define DEFAULT_DISPENSING_TIMEOUT_MS 1000*90 // by default after 90s of dispensing time out we stop; most probably empty supply
 #define MIN_FILL_DURATION_MS 1000             // how long we fill the cup at least, even if someone removed the cup (necessary to ignore load scale measures bouncing)
 #define MIN_DISPENSING_DELAY_MS 1000*2        // start 2 s after (!) placing the cup to make sure shaky hands do get splashed (trust me with this one)
 
@@ -36,6 +36,8 @@ enum State state = INSERT_COIN;               // simple state based application 
 float initial_weight_grams;                   // remember weight when starting to fill the cup. most probably very small
 int targetDrinkSize_ml;                       // how large in ml (g) a cocktail will be
 int targetDonation_cents;                     // how much coins have to be inserted to get a drink (in cents, i.e. 200 = 2 EUR)
+float minCupWeight_grams;                     // from which weight on we assume a cup has been placed
+int dispensingTimeout_ms;                     // when to stop dispensing if the cup does not get full
 
 int drinks_since_start = 0;                   // how many drinks have been fully dispensed since start
 
@@ -64,7 +66,9 @@ void app_main(void)
     printf("pissed off: drink size selected: %d ml\n", targetDrinkSize_ml);
     targetDonation_cents = DEFAULT_COCKTAIL_DONATION_CENTS;
     printf("pissed off: donation size selected: %d,%02d EUR\n", targetDonation_cents / 100, targetDonation_cents % 100);
-    settings_portal_init(&targetDrinkSize_ml, &targetDonation_cents);    // overwrites the defaults above with saved settings
+    minCupWeight_grams = DEFAULT_CUP_WEIGHT_MIN_GRAMS;
+    dispensingTimeout_ms = DEFAULT_DISPENSING_TIMEOUT_MS;
+    settings_portal_init(&targetDrinkSize_ml, &targetDonation_cents, &minCupWeight_grams, &dispensingTimeout_ms);    // overwrites the defaults above with saved settings
 
     printf("application: initialized.\n");
 
@@ -94,7 +98,7 @@ void app_main(void)
         switch (state) {
           // -------------------------------------------------------------------------------------------------------------------------------------------
           case INSERT_COIN:
-            int cup_placed = (weight >= CUP_WEIGHT_MIN_GRAMS && weight <= CUP_WEIGHT_MAX_GRAMS);    // true when cup is present
+            int cup_placed = (weight >= minCupWeight_grams && weight <= CUP_WEIGHT_MAX_GRAMS);    // true when cup is present
 
             // remember when we placed the cup (or -1 when no cup present)
             if (cup_placed) {   // if cup has been placed just now
@@ -141,7 +145,7 @@ void app_main(void)
           case DISPENSING:
             int drink_dispensed_ml = weight - initial_weight_grams;    // assuming ml == grams
             uint64_t duration_ms = (esp_timer_get_time() - dispensing_started_time_ms*1000)/1000;
-            int tookCup = (weight < CUP_WEIGHT_MIN_GRAMS && duration_ms >= MIN_FILL_DURATION_MS);
+            int tookCup = (weight < minCupWeight_grams && duration_ms >= MIN_FILL_DURATION_MS);
 
             #ifdef DEBUG_PRINTF
             printf("DEBUG - drink_dispensed_ml: %d\n", drink_dispensed_ml);
@@ -149,8 +153,8 @@ void app_main(void)
             #endif
 
             // if we either have reached drink size or timeout -> stop
-            if (drink_dispensed_ml >= targetDrinkSize_ml || duration_ms > DISPENSING_TIMEOUT_MS) {    // cup is filled or timeout (e.g. ran out of booze)
-              if (duration_ms > DISPENSING_TIMEOUT_MS) printf("pissed off: ERROR ran out of supply\n");
+            if (drink_dispensed_ml >= targetDrinkSize_ml || duration_ms > dispensingTimeout_ms) {    // cup is filled or timeout (e.g. ran out of booze)
+              if (duration_ms > dispensingTimeout_ms) printf("pissed off: ERROR ran out of supply\n");
               else {
                 printf("pissed off: cup filled -> take cup\n");
                 drinks_since_start++;
@@ -169,7 +173,7 @@ void app_main(void)
 
           // -------------------------------------------------------------------------------------------------------------------------------------------
           case TAKE_CUP:
-            if (weight < CUP_WEIGHT_MIN_GRAMS) {
+            if (weight < minCupWeight_grams) {
               printf("pissed off: cup taken -> insert coin\n");
               coin_acceptor_reset_amount();
               cup_placed_time_ms = -1;

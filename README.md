@@ -75,7 +75,7 @@ idf.py monitor
 ### Settings Portal
 
 - connect to "Manneken Piss 4.0" WIFI using passwort generated automatically by ESP32 and only shown in debug monitor
-- see currently selected drink size and required coins and modify values, view live log
+- see currently selected drink size, required coins, minimum cup weight and dispensing timeout and modify values, view live log
 
 ### Connect to ESP32 on Windows/WSL
 
@@ -102,7 +102,7 @@ standard PLA for printing. Slicing has been done in CURA.
 ### 2027-01
 - designed, 3D-printed and mounted new coin box
 - add sticker on coin acceptor
-- settings portal: change drink size and donation by phone via WLAN captive portal; settings survive restarts
+- settings portal: change drink size, donation, minimum cup weight and dispensing timeout by phone via WLAN captive portal; settings survive restarts
 - persistent statistics: drinks and donations are stored per start in NVS; the latest starts and the overall total are printed at startup
 - show donation progress after each coin
 - single configurable drink size and donation instead of small/large drinks
