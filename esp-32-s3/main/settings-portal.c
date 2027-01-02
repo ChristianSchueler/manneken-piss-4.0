@@ -246,11 +246,18 @@ static esp_err_t redirect_handler(httpd_req_t *req, httpd_err_code_t error) {
     return httpd_resp_sendstr(req, "Redirect to the captive portal");      // iOS requires some content
 }
 
+static void client_connected(void *arg, esp_event_base_t base, int32_t id, void *data) {
+    const ip_event_assigned_ip_to_client_t *event = data;
+    printf("settings portal: client connected, IP: " IPSTR "\n", IP2STR(&event->ip));
+}
+
 static esp_err_t wlan_start(const char *password) {
     esp_err_t err = esp_netif_init();
     if (err == ESP_OK) err = esp_event_loop_create_default();
     if (err != ESP_OK) return err;
     if (esp_netif_create_default_wifi_ap() == NULL) return ESP_FAIL;
+    err = esp_event_handler_register(IP_EVENT, IP_EVENT_ASSIGNED_IP_TO_CLIENT, client_connected, NULL);
+    if (err != ESP_OK) return err;
 
     wifi_init_config_t init_config = WIFI_INIT_CONFIG_DEFAULT();
     init_config.nvs_enable = false;     // we store the password on our own
@@ -276,12 +283,6 @@ static esp_err_t webserver_start() {
     static const httpd_uri_t root = { .uri = "/", .method = HTTP_GET, .handler = root_handler };
     static const httpd_uri_t save = { .uri = "/save", .method = HTTP_POST, .handler = save_handler };
     static const httpd_uri_t log = { .uri = "/log", .method = HTTP_GET, .handler = log_handler };
-
-    // redirecting causes lots of irrelevant messages
-    esp_log_level_set("httpd_uri", ESP_LOG_ERROR);
-    esp_log_level_set("httpd_txrx", ESP_LOG_ERROR);
-    esp_log_level_set("httpd_parse", ESP_LOG_ERROR);
-    esp_log_level_set("example_dns_redirect_server", ESP_LOG_WARN);
 
     httpd_handle_t server = NULL;
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
@@ -323,6 +324,15 @@ void settings_portal_init(int *drink_size_ml, int *donation_cents, float *min_cu
         return;
     }
     settings_starting = STARTING_MARKER;
+
+    // WLAN, web server and DNS server cause lots of irrelevant messages -> only show errors of ESP-IDF, nothing at all for the servers
+    esp_log_level_set("*", ESP_LOG_ERROR);
+    esp_log_level_set("httpd", ESP_LOG_NONE);
+    esp_log_level_set("httpd_uri", ESP_LOG_NONE);
+    esp_log_level_set("httpd_txrx", ESP_LOG_NONE);
+    esp_log_level_set("httpd_parse", ESP_LOG_NONE);
+    esp_log_level_set("httpd_sess", ESP_LOG_NONE);
+    esp_log_level_set("example_dns_redirect_server", ESP_LOG_NONE);
 
     char password[PASSWORD_LENGTH + 1];
     err = password_load(password, sizeof(password));

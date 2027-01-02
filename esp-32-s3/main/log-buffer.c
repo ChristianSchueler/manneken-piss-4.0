@@ -3,9 +3,9 @@
 // keeps a copy of the latest printf output in RAM, e.g. to show it in the settings portal
 // - replaces stdout by a stream which writes to the console as before and additionally into a ring buffer
 // - relies on stdout being shared by all tasks (picolibc, default since ESP-IDF 6)
-// - on any error the normal output stays active
 
 #include <stdio.h>
+#include <stdio-bufio.h>
 #include <string.h>
 #include <stdbool.h>
 #include <unistd.h>
@@ -18,7 +18,7 @@ static bool log_wrapped = false;        // true when old output has been overwri
 static portMUX_TYPE log_lock = portMUX_INITIALIZER_UNLOCKED;
 static char log_line_buffer[128];       // used by the stream to collect a line
 
-static ssize_t log_write(void *cookie, const char *data, size_t length) {
+static ssize_t log_write(void *cookie, const void *data, size_t length) {
     size_t count = length;
     const char *source = data;
     if (count > LOG_BUFFER_SIZE) {      // only the end fits
@@ -58,15 +58,12 @@ size_t log_buffer_read(char *out) {
     return length;
 }
 
-void log_buffer_init() {
-    cookie_io_functions_t functions = { .write = log_write };
-    FILE *stream = fopencookie(NULL, "w", functions);
-    if (stream == NULL || setvbuf(stream, log_line_buffer, _IOLBF, sizeof(log_line_buffer)) != 0) {
-        printf("log buffer: ERROR initializing, continuing without\n");
-        return;
-    }
+// line buffered like the original stdout, see picolibc_init.c in ESP-IDF.
+// do not use fopencookie() + setvbuf() instead: setvbuf() has no effect there, but reports success
+static struct __file_bufio log_stream = FDEV_SETUP_BUFIO_PTR(NULL, log_line_buffer, sizeof(log_line_buffer), NULL, log_write, NULL, NULL, __SWR, __BLBF);
 
+void log_buffer_init() {
     fflush(stdout);
-    stdout = stream;
+    stdout = &log_stream.xfile.cfile.file;
     printf("log buffer: initialized.\n");
 }
