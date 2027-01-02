@@ -75,7 +75,7 @@ void load_cell_tare() {
         load_cell_offset = load_cell_read_value_raw();
         if (load_cell_offset == LOAD_CELL_INVALID_VALUE)
         {
-            printf("load cell: can read value. tare failed. trying again.");
+            printf("load cell: cannot read value. tare failed. trying again.");
             vTaskDelay(100 / portTICK_PERIOD_MS);      // wait a bit until next try
             count++;
         }
@@ -84,8 +84,7 @@ void load_cell_tare() {
             // re-calculate scale due to different offset (and assume the 500 g weight measurement stays the same, which it doesn't, but hey)
             load_cell_scale = 500. / (531848 - load_cell_offset);
 
-            printf("load cell: load_cell_offset=%ld\n", load_cell_offset);
-            printf("load cell: load_cell_scale=%f\n", load_cell_scale);
+            printf("load cell: load_cell_offset=%ld\n, load_cell_scale=%f\n", load_cell_offset, load_cell_scale);
 
             return;     // finished successfully
         }

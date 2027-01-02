@@ -129,13 +129,14 @@ void app_main(void)
             if (coins >= targetDonation_cents &&
                 cup_placed &&
                 duration_cup_present_ms >= MIN_DISPENSING_DELAY_MS) {   // if enough donation and cup is present and at least some time has passed since placing the cup
-                  printf("pissed off: coins donated: %d\n", coins);
-
-                  printf("pissed off: coins donated and cup placed -> dispensing\n");
-
+                  printf("pissed off: coins donated: %d cents\n", coins);
                   initial_weight_grams = weight;
+                  printf("pissed off: empty cup final weight: %1.1f g\n", initial_weight_grams);
+                  printf("pissed off: dispensing: %d ml\n", targetDrinkSize_ml);
                   dispensing_started_time_ms = esp_timer_get_time()/1000;
                   set_peristaltic_pump_on();
+
+                  printf("pissed off: coins donated and cup placed -> dispensing\n");
                   
                   state = DISPENSING;
                 }
