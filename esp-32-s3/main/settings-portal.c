@@ -23,6 +23,7 @@
 #include "nvs_flash.h"
 #include "nvs.h"
 #include "dns_server.h"
+#include "log-buffer.h"
 #include "settings-portal.h"
 
 #define SETTINGS_NAMESPACE "settings"
@@ -52,13 +53,19 @@ static const char PAGE[] =
     "<meta name='viewport' content='width=device-width,initial-scale=1'><title>Manneken Piss 4.0</title>"
     "<style>body{font:18px sans-serif;max-width:20em;margin:2em auto;padding:0 1em}"
     "label,input,button{display:block;width:100%%;box-sizing:border-box;font-size:18px}"
-    "input,button{padding:.6em;margin:.3em 0 1.2em}</style></head><body>"
+    "input,button{padding:.6em;margin:.3em 0 1.2em}"
+    "pre{font-size:12px;height:24em;overflow:auto;white-space:pre-wrap;border:1px solid;padding:.5em}</style></head><body>"
     "<h1>Manneken Piss 4.0</h1><p><b>%s</b></p><form method='post' action='/save'>"
     "<label for='d'>Drinkgröße (ml)</label>"
     "<input id='d' name='drink' type='number' min='%d' max='%d' step='1' value='%d' required>"
     "<label for='e'>Spende (EUR)</label>"
     "<input id='e' name='donation' type='number' inputmode='decimal' min='%d.%02d' max='%d.%02d' step='0.10' value='%d.%02d' required>"
-    "<button>Speichern</button></form></body></html>";
+    "<button>Speichern</button></form><h2>Log</h2><pre id='l'></pre>"
+    // refresh the log every 2 s; scroll along unless the user has scrolled up
+    "<script>const l=document.getElementById('l');async function u(){try{const r=await fetch('/log');"
+    "if(r.ok){const t=await r.text(),b=l.scrollTop+l.clientHeight>=l.scrollHeight-5;"
+    "if(t!==l.textContent){l.textContent=t;if(b)l.scrollTop=l.scrollHeight}}}catch(e){}setTimeout(u,2000)}u()</script>"
+    "</body></html>";
 
 static bool settings_valid(int drink_size_ml, int donation_cents) {
     return drink_size_ml >= DRINK_SIZE_MIN_ML && drink_size_ml <= DRINK_SIZE_MAX_ML &&
@@ -120,7 +127,7 @@ static esp_err_t password_load(char *password, size_t size) {
 }
 
 static esp_err_t page_send(httpd_req_t *req, const char *message) {
-    static char page[1536];     // static is ok: all handlers run in the same task
+    static char page[2560];     // static is ok: all handlers run in the same task
     int ml = *settings_drink_size_ml;
     int cents = *settings_donation_cents;
     snprintf(page, sizeof(page), PAGE, message, DRINK_SIZE_MIN_ML, DRINK_SIZE_MAX_ML, ml,
@@ -132,6 +139,14 @@ static esp_err_t page_send(httpd_req_t *req, const char *message) {
 
 static esp_err_t root_handler(httpd_req_t *req) {
     return page_send(req, "");
+}
+
+static esp_err_t log_handler(httpd_req_t *req) {
+    static char text[LOG_BUFFER_SIZE + 1];      // static is ok: all handlers run in the same task
+    size_t length = log_buffer_read(text);
+    httpd_resp_set_type(req, "text/plain; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    return httpd_resp_send(req, text, length);
 }
 
 static esp_err_t save_handler(httpd_req_t *req) {
@@ -197,6 +212,7 @@ static esp_err_t wlan_start(const char *password) {
 static esp_err_t webserver_start() {
     static const httpd_uri_t root = { .uri = "/", .method = HTTP_GET, .handler = root_handler };
     static const httpd_uri_t save = { .uri = "/save", .method = HTTP_POST, .handler = save_handler };
+    static const httpd_uri_t log = { .uri = "/log", .method = HTTP_GET, .handler = log_handler };
 
     // redirecting causes lots of irrelevant messages
     esp_log_level_set("httpd_uri", ESP_LOG_ERROR);
@@ -212,6 +228,7 @@ static esp_err_t webserver_start() {
     esp_err_t err = httpd_start(&server, &config);
     if (err == ESP_OK) err = httpd_register_uri_handler(server, &root);
     if (err == ESP_OK) err = httpd_register_uri_handler(server, &save);
+    if (err == ESP_OK) err = httpd_register_uri_handler(server, &log);
     if (err == ESP_OK) err = httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, redirect_handler);
     if (err != ESP_OK) return err;
 

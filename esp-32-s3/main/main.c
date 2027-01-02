@@ -10,6 +10,7 @@
 #include "load-cell.h"
 #include "storage.h"
 #include "settings-portal.h"
+#include "log-buffer.h"
 #include <esp_timer.h>
 
 #define VERSION 1.1
@@ -54,6 +55,7 @@ void app_main(void)
 
     printf("application: starting initialization...\n");
     peristaltic_pump_init();    // first, such that even if everythink else fails, the pump gets stopped
+    log_buffer_init();          // from here on, the settings portal shows all output
     coin_acceptor_init();
     load_cell_init();
     storage_init();
